@@ -1,0 +1,98 @@
+# Docker Compose for Abdulrhman.pro AI Development
+# © 2024 Abdulrhman.pro
+
+version: '3.8'
+
+services:
+  # Theia IDE Backend
+  theia-backend:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.theia
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - METAGPT_SERVICE_URL=http://metagpt-service:8000
+      - METAGPT_WS_URL=ws://metagpt-service:8000
+      - REDIS_URL=redis://redis:6379
+      - DATABASE_URL=postgresql://admin:password@postgres:5432/abdulrhman_ai
+      - AWS_REGION=us-east-1
+      - AWS_ACCOUNT_ID=777319171111
+    volumes:
+      - ./workspace:/home/theia/workspace
+      - ./packages:/home/theia/packages
+      - ./extensions:/home/theia/extensions
+    depends_on:
+      - redis
+      - postgres
+      - metagpt-service
+    networks:
+      - abdulrhman-network
+
+  # MetaGPT Service (Python/FastAPI)
+  metagpt-service:
+    build:
+      context: ./extensions/ai-agents/python
+      dockerfile: ../../../infrastructure/docker/Dockerfile.metagpt
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - GOOGLE_GEMINI_API_KEY=${GOOGLE_GEMINI_API_KEY}
+      - REDIS_URL=redis://redis:6379
+    volumes:
+      - ./extensions/ai-agents/python:/app
+      - ./workspace:/workspace
+    depends_on:
+      - redis
+    networks:
+      - abdulrhman-network
+
+  # Redis for caching and message queue
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - abdulrhman-network
+
+  # PostgreSQL database
+  postgres:
+    image: postgres:14-alpine
+    environment:
+      - POSTGRES_DB=abdulrhman_ai
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - abdulrhman-network
+
+  # Frontend Website (Landing Page + Dashboard)
+  frontend:
+    build:
+      context: ./frontend-website
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:3000
+      - NEXT_PUBLIC_APP_URL=http://localhost:3000
+    volumes:
+      - ./frontend-website:/app
+      - /app/node_modules
+    networks:
+      - abdulrhman-network
+
+volumes:
+  redis-data:
+  postgres-data:
+
+networks:
+  abdulrhman-network:
+    driver: bridge

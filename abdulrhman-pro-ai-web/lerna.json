@@ -1,0 +1,14 @@
+{
+  "version": "1.0.0",
+  "npmClient": "yarn",
+  "useWorkspaces": true,
+  "packages": [
+    "packages/*",
+    "extensions/*"
+  ],
+  "command": {
+    "publish": {
+      "ignoreChanges": ["*.md"]
+    }
+  }
+}

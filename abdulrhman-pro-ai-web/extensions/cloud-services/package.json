@@ -1,0 +1,32 @@
+{
+  "name": "abdulrhman-cloud-services",
+  "version": "1.0.0",
+  "description": "Google Cloud & AWS Services Integration",
+  "license": "MIT",
+  "dependencies": {
+    "@theia/core": "^1.45.0",
+    "inversify": "^6.0.1",
+    "@google-cloud/storage": "^7.7.0",
+    "@google-cloud/translate": "^8.0.2",
+    "@google-cloud/text-to-speech": "^5.0.2",
+    "@google-cloud/speech": "^6.2.0",
+    "@google-ai/generativelanguage": "^2.3.0",
+    "aws-sdk": "^2.1500.0",
+    "@aws-sdk/client-s3": "^3.462.0",
+    "@aws-sdk/client-lambda": "^3.462.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.462.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc -w"
+  },
+  "theiaExtensions": [
+    {
+      "frontend": "lib/browser/cloud-services-frontend-module",
+      "backend": "lib/node/cloud-services-backend-module"
+    }
+  ]
+}
