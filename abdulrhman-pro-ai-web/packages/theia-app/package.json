@@ -1,0 +1,49 @@
+{
+  "name": "@abdulrhman/theia-app",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "theia": {
+    "frontend": {
+      "config": {
+        "applicationName": "Abdulrhman.pro AI",
+        "defaultTheme": "abdulrhman-dark",
+        "defaultLocale": "ar"
+      }
+    }
+  },
+  "dependencies": {
+    "@theia/core": "latest",
+    "@theia/editor": "latest",
+    "@theia/filesystem": "latest",
+    "@theia/workspace": "latest",
+    "@theia/terminal": "latest",
+    "@theia/git": "latest",
+    "@theia/monaco": "latest",
+    "@theia/plugin-ext": "latest",
+    "@theia/plugin-ext-vscode": "latest",
+    "@theia/debug": "latest",
+    "@theia/process": "latest",
+    "@theia/navigator": "latest",
+    "@theia/preferences": "latest",
+    "@theia/messages": "latest",
+    "@theia/search-in-workspace": "latest",
+    "@theia/outline-view": "latest",
+    "@theia/file-search": "latest",
+    "@theia/mini-browser": "latest",
+    "@abdulrhman/ai-agents": "workspace:*",
+    "@abdulrhman/cloud": "workspace:*",
+    "@abdulrhman/collaboration": "workspace:*",
+    "@abdulrhman/chat": "workspace:*",
+    "@abdulrhman/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "@theia/cli": "latest"
+  },
+  "scripts": {
+    "build": "theia build --mode production",
+    "start": "theia start --hostname=0.0.0.0 --port=3000",
+    "start:watch": "theia start --hostname=0.0.0.0 --port=3000 --watch",
+    "clean": "rimraf lib"
+  }
+}

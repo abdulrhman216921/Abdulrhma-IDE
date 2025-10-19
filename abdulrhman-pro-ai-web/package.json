@@ -1,0 +1,25 @@
+{
+  "name": "abdulrhman-pro-ai-web",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "lerna": "^7.4.2",
+    "typescript": "^5.6.3",
+    "@theia/cli": "latest",
+    "rimraf": "^5.0.5"
+  },
+  "scripts": {
+    "bootstrap": "lerna bootstrap",
+    "build": "lerna run build --stream",
+    "start": "yarn workspace @abdulrhman/theia-app start",
+    "start:watch": "yarn workspace @abdulrhman/theia-app start:watch",
+    "clean": "lerna run clean --stream || true"
+  }
+}
