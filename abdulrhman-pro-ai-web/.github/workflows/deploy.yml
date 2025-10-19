@@ -1,0 +1,414 @@
+# Abdulrhman.pro AI Web Platform - CI/CD Pipeline
+# Copyright (C) 2024 Abdulrhman.pro and others.
+# Licensed under the MIT License.
+
+name: Build and Deploy Abdulrhman.pro AI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  AWS_REGION: us-east-1
+  ECR_REGISTRY: 777319171111.dkr.ecr.us-east-1.amazonaws.com
+  PROJECT_NAME: abdulrhman-ai
+
+jobs:
+  test:
+    name: Run Tests
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm run bootstrap
+      
+      - name: Run linting
+        run: npm run lint
+      
+      - name: Run tests
+        run: npm run test
+      
+      - name: Build packages
+        run: npm run build
+
+  security-scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+      
+      - name: Upload Trivy scan results to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v2
+        if: always()
+        with:
+          sarif_file: 'trivy-results.sarif'
+
+  build-and-push:
+    name: Build and Push Docker Images
+    runs-on: ubuntu-latest
+    needs: [test, security-scan]
+    if: github.ref == 'refs/heads/main'
+    
+    strategy:
+      matrix:
+        service: [theia, metagpt]
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+      
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      
+      - name: Build and push Theia image
+        if: matrix.service == 'theia'
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./infrastructure/docker/Dockerfile.theia
+          push: true
+          tags: |
+            ${{ env.ECR_REGISTRY }}/${{ env.PROJECT_NAME }}/theia:latest
+            ${{ env.ECR_REGISTRY }}/${{ env.PROJECT_NAME }}/theia:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          platforms: linux/amd64
+      
+      - name: Build and push MetaGPT image
+        if: matrix.service == 'metagpt'
+        uses: docker/build-push-action@v5
+        with:
+          context: ./extensions/ai-agents/src/python
+          file: ./infrastructure/docker/Dockerfile.metagpt
+          push: true
+          tags: |
+            ${{ env.ECR_REGISTRY }}/${{ env.PROJECT_NAME }}/metagpt:latest
+            ${{ env.ECR_REGISTRY }}/${{ env.PROJECT_NAME }}/metagpt:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          platforms: linux/amd64
+
+  deploy-infrastructure:
+    name: Deploy Infrastructure
+    runs-on: ubuntu-latest
+    needs: [build-and-push]
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+      
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.6.0
+      
+      - name: Terraform Init
+        working-directory: ./infrastructure/terraform
+        run: terraform init
+      
+      - name: Terraform Plan
+        working-directory: ./infrastructure/terraform
+        run: |
+          terraform plan \
+            -var="db_password=${{ secrets.DB_PASSWORD }}" \
+            -var="openai_api_key=${{ secrets.OPENAI_API_KEY }}" \
+            -var="gemini_api_key=${{ secrets.GEMINI_API_KEY }}" \
+            -var="anthropic_api_key=${{ secrets.ANTHROPIC_API_KEY }}" \
+            -var="google_client_id=${{ secrets.GOOGLE_CLIENT_ID }}" \
+            -var="google_client_secret=${{ secrets.GOOGLE_CLIENT_SECRET }}" \
+            -var="google_project_id=${{ secrets.GOOGLE_PROJECT_ID }}" \
+            -out=tfplan
+      
+      - name: Terraform Apply
+        working-directory: ./infrastructure/terraform
+        run: terraform apply -auto-approve tfplan
+
+  deploy-services:
+    name: Deploy ECS Services
+    runs-on: ubuntu-latest
+    needs: [deploy-infrastructure]
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+      
+      - name: Deploy Theia Task Definition
+        run: |
+          # Create task definition for Theia
+          cat > theia-task-definition.json << EOF
+          {
+            "family": "${{ env.PROJECT_NAME }}-theia",
+            "networkMode": "awsvpc",
+            "requiresCompatibilities": ["FARGATE"],
+            "cpu": "2048",
+            "memory": "4096",
+            "executionRoleArn": "arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/${{ env.PROJECT_NAME }}-ecs-execution-role",
+            "taskRoleArn": "arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/${{ env.PROJECT_NAME }}-ecs-task-role",
+            "containerDefinitions": [
+              {
+                "name": "theia",
+                "image": "${{ env.ECR_REGISTRY }}/${{ env.PROJECT_NAME }}/theia:${{ github.sha }}",
+                "portMappings": [
+                  {
+                    "containerPort": 3000,
+                    "protocol": "tcp"
+                  }
+                ],
+                "environment": [
+                  {
+                    "name": "NODE_ENV",
+                    "value": "production"
+                  },
+                  {
+                    "name": "METAGPT_SERVICE_URL",
+                    "value": "http://metagpt-service:8000"
+                  }
+                ],
+                "secrets": [
+                  {
+                    "name": "DATABASE_URL",
+                    "valueFrom": "arn:aws:ssm:${{ env.AWS_REGION }}:${{ secrets.AWS_ACCOUNT_ID }}:parameter/${{ env.PROJECT_NAME }}/database-url"
+                  },
+                  {
+                    "name": "REDIS_URL",
+                    "valueFrom": "arn:aws:ssm:${{ env.AWS_REGION }}:${{ secrets.AWS_ACCOUNT_ID }}:parameter/${{ env.PROJECT_NAME }}/redis-url"
+                  }
+                ],
+                "logConfiguration": {
+                  "logDriver": "awslogs",
+                  "options": {
+                    "awslogs-group": "/ecs/${{ env.PROJECT_NAME }}/theia",
+                    "awslogs-region": "${{ env.AWS_REGION }}",
+                    "awslogs-stream-prefix": "ecs"
+                  }
+                },
+                "healthCheck": {
+                  "command": ["CMD-SHELL", "curl -f http://localhost:3000/health || exit 1"],
+                  "interval": 30,
+                  "timeout": 5,
+                  "retries": 3,
+                  "startPeriod": 60
+                }
+              }
+            ]
+          }
+          EOF
+          
+          # Register task definition
+          aws ecs register-task-definition --cli-input-json file://theia-task-definition.json
+      
+      - name: Deploy MetaGPT Task Definition
+        run: |
+          # Create task definition for MetaGPT
+          cat > metagpt-task-definition.json << EOF
+          {
+            "family": "${{ env.PROJECT_NAME }}-metagpt",
+            "networkMode": "awsvpc",
+            "requiresCompatibilities": ["FARGATE"],
+            "cpu": "1024",
+            "memory": "2048",
+            "executionRoleArn": "arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/${{ env.PROJECT_NAME }}-ecs-execution-role",
+            "taskRoleArn": "arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/${{ env.PROJECT_NAME }}-ecs-task-role",
+            "containerDefinitions": [
+              {
+                "name": "metagpt",
+                "image": "${{ env.ECR_REGISTRY }}/${{ env.PROJECT_NAME }}/metagpt:${{ github.sha }}",
+                "portMappings": [
+                  {
+                    "containerPort": 8000,
+                    "protocol": "tcp"
+                  }
+                ],
+                "environment": [
+                  {
+                    "name": "PYTHONUNBUFFERED",
+                    "value": "1"
+                  }
+                ],
+                "secrets": [
+                  {
+                    "name": "OPENAI_API_KEY",
+                    "valueFrom": "arn:aws:ssm:${{ env.AWS_REGION }}:${{ secrets.AWS_ACCOUNT_ID }}:parameter/${{ env.PROJECT_NAME }}/openai-api-key"
+                  },
+                  {
+                    "name": "GEMINI_API_KEY",
+                    "valueFrom": "arn:aws:ssm:${{ env.AWS_REGION }}:${{ secrets.AWS_ACCOUNT_ID }}:parameter/${{ env.PROJECT_NAME }}/gemini-api-key"
+                  },
+                  {
+                    "name": "DATABASE_URL",
+                    "valueFrom": "arn:aws:ssm:${{ env.AWS_REGION }}:${{ secrets.AWS_ACCOUNT_ID }}:parameter/${{ env.PROJECT_NAME }}/database-url"
+                  },
+                  {
+                    "name": "REDIS_URL",
+                    "valueFrom": "arn:aws:ssm:${{ env.AWS_REGION }}:${{ secrets.AWS_ACCOUNT_ID }}:parameter/${{ env.PROJECT_NAME }}/redis-url"
+                  }
+                ],
+                "logConfiguration": {
+                  "logDriver": "awslogs",
+                  "options": {
+                    "awslogs-group": "/ecs/${{ env.PROJECT_NAME }}/metagpt",
+                    "awslogs-region": "${{ env.AWS_REGION }}",
+                    "awslogs-stream-prefix": "ecs"
+                  }
+                },
+                "healthCheck": {
+                  "command": ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"],
+                  "interval": 30,
+                  "timeout": 5,
+                  "retries": 3,
+                  "startPeriod": 60
+                }
+              }
+            ]
+          }
+          EOF
+          
+          # Register task definition
+          aws ecs register-task-definition --cli-input-json file://metagpt-task-definition.json
+      
+      - name: Update ECS Services
+        run: |
+          # Update Theia service
+          aws ecs update-service \
+            --cluster ${{ env.PROJECT_NAME }}-cluster \
+            --service ${{ env.PROJECT_NAME }}-theia-service \
+            --task-definition ${{ env.PROJECT_NAME }}-theia \
+            --force-new-deployment
+          
+          # Update MetaGPT service
+          aws ecs update-service \
+            --cluster ${{ env.PROJECT_NAME }}-cluster \
+            --service ${{ env.PROJECT_NAME }}-metagpt-service \
+            --task-definition ${{ env.PROJECT_NAME }}-metagpt \
+            --force-new-deployment
+      
+      - name: Wait for deployment
+        run: |
+          echo "Waiting for services to stabilize..."
+          
+          aws ecs wait services-stable \
+            --cluster ${{ env.PROJECT_NAME }}-cluster \
+            --services ${{ env.PROJECT_NAME }}-theia-service
+          
+          aws ecs wait services-stable \
+            --cluster ${{ env.PROJECT_NAME }}-cluster \
+            --services ${{ env.PROJECT_NAME }}-metagpt-service
+          
+          echo "✅ Deployment completed successfully!"
+
+  deploy-frontend:
+    name: Deploy Frontend
+    runs-on: ubuntu-latest
+    needs: [test]
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        working-directory: ./frontend-website
+        run: npm ci
+      
+      - name: Build frontend
+        working-directory: ./frontend-website
+        run: |
+          npm run build
+        env:
+          REACT_APP_API_URL: https://app.abdulrhman.pro
+          REACT_APP_METAGPT_URL: https://app.abdulrhman.pro
+      
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+      
+      - name: Deploy to S3
+        working-directory: ./frontend-website
+        run: |
+          aws s3 sync dist/ s3://abdulrhman-pro-website --delete
+      
+      - name: Invalidate CloudFront
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }} \
+            --paths "/*"
+
+  notify:
+    name: Notify Deployment Status
+    runs-on: ubuntu-latest
+    needs: [deploy-services, deploy-frontend]
+    if: always()
+    
+    steps:
+      - name: Notify Success
+        if: ${{ needs.deploy-services.result == 'success' && needs.deploy-frontend.result == 'success' }}
+        run: |
+          echo "🎉 Deployment completed successfully!"
+          echo "🌐 Application URL: https://app.abdulrhman.pro"
+          echo "📊 Dashboard: https://abdulrhman.pro"
+      
+      - name: Notify Failure
+        if: ${{ needs.deploy-services.result == 'failure' || needs.deploy-frontend.result == 'failure' }}
+        run: |
+          echo "❌ Deployment failed!"
+          echo "Please check the logs for more details."
+          exit 1

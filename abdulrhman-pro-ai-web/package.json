@@ -1,0 +1,71 @@
+{
+  "name": "abdulrhman-pro-ai-web",
+  "version": "1.0.0",
+  "description": "Abdulrhman.pro AI Web Platform - Eclipse Theia-based IDE with AI agents",
+  "author": "Abdulrhman.pro",
+  "license": "MIT",
+  "homepage": "https://abdulrhman.pro",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/abdulrhman-pro/abdulrhman-pro-ai-web"
+  },
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "extensions/*"
+  ],
+  "scripts": {
+    "prepare": "yarn build",
+    "build": "lerna run build",
+    "start": "yarn --cwd packages/theia-app start",
+    "start:watch": "yarn --cwd packages/theia-app start:watch",
+    "test": "lerna run test",
+    "lint": "lerna run lint",
+    "clean": "lerna run clean && rimraf node_modules",
+    "docker:build": "docker-compose build",
+    "docker:up": "docker-compose up",
+    "docker:dev": "docker-compose -f docker-compose.dev.yml up",
+    "deploy:aws": "cd infrastructure/terraform && terraform apply",
+    "ci:build": "yarn build && yarn test"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "@typescript-eslint/eslint-plugin": "^5.0.0",
+    "@typescript-eslint/parser": "^5.0.0",
+    "eslint": "^8.0.0",
+    "lerna": "^6.0.0",
+    "rimraf": "^4.0.0",
+    "typescript": "^4.9.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "yarn": ">=1.22.0"
+  },
+  "theia": {
+    "target": "browser",
+    "frontend": {
+      "config": {
+        "applicationName": "Abdulrhman.pro AI",
+        "defaultTheme": "abdulrhman-dark",
+        "defaultLocale": "ar",
+        "warnOnPotentiallyInsecureHostPattern": false,
+        "preferences": {
+          "workbench.colorTheme": "Abdulrhman Dark",
+          "workbench.iconTheme": "vs-seti",
+          "editor.fontSize": 14,
+          "editor.fontFamily": "'Cascadia Code', 'Fira Code', 'Monaco', 'Menlo', 'Ubuntu Mono', monospace",
+          "workbench.startupEditor": "welcomePage"
+        }
+      }
+    },
+    "backend": {
+      "config": {
+        "startupTimeout": 30000,
+        "resolveSystemPlugins": false,
+        "plugins": {
+          "local-dir": "./plugins"
+        }
+      }
+    }
+  }
+}

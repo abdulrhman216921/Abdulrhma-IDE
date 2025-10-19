@@ -1,0 +1,48 @@
+{
+  "name": "abdulrhman-cloud-services",
+  "version": "1.0.0",
+  "description": "Abdulrhman.pro AI - Google and AWS Cloud Services Integration",
+  "author": "Abdulrhman.pro",
+  "license": "MIT",
+  "main": "lib/node/index.js",
+  "typings": "lib/index.d.ts",
+  "dependencies": {
+    "@theia/core": "1.43.0",
+    "@theia/filesystem": "1.43.0",
+    "@theia/workspace": "1.43.0",
+    "inversify": "^6.0.1",
+    "axios": "^1.6.0",
+    "@google-cloud/storage": "^7.7.0",
+    "@google-cloud/translate": "^8.0.0",
+    "@google-cloud/speech": "^6.0.0",
+    "@google-cloud/text-to-speech": "^5.0.0",
+    "googleapis": "^128.0.0",
+    "aws-sdk": "^2.1498.0",
+    "@aws-sdk/client-s3": "^3.450.0",
+    "@aws-sdk/client-lambda": "^3.450.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.450.0",
+    "@aws-sdk/client-polly": "^3.450.0",
+    "abdulrhman-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "typescript": "^4.9.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc -w",
+    "clean": "rimraf lib",
+    "lint": "eslint src --ext .ts",
+    "test": "jest"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "theiaExtensions": [
+    {
+      "frontend": "lib/browser/cloud-services-frontend-module",
+      "backend": "lib/node/cloud-services-backend-module"
+    }
+  ]
+}

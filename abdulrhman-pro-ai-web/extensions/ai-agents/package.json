@@ -1,0 +1,46 @@
+{
+  "name": "abdulrhman-ai-agents",
+  "version": "1.0.0",
+  "description": "Abdulrhman.pro AI - AI Agents System with MetaGPT Integration",
+  "author": "Abdulrhman.pro",
+  "license": "MIT",
+  "main": "lib/node/index.js",
+  "typings": "lib/index.d.ts",
+  "dependencies": {
+    "@theia/core": "1.43.0",
+    "@theia/monaco": "1.43.0",
+    "@theia/workspace": "1.43.0",
+    "@theia/filesystem": "1.43.0",
+    "@theia/terminal": "1.43.0",
+    "inversify": "^6.0.1",
+    "axios": "^1.6.0",
+    "ws": "^8.14.0",
+    "uuid": "^9.0.0",
+    "react": "^18.2.0",
+    "@types/react": "^18.2.0",
+    "abdulrhman-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "@types/ws": "^8.5.0",
+    "@types/uuid": "^9.0.0",
+    "typescript": "^4.9.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc -w",
+    "clean": "rimraf lib",
+    "lint": "eslint src --ext .ts,.tsx",
+    "test": "jest"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "theiaExtensions": [
+    {
+      "frontend": "lib/browser/ai-agents-frontend-module",
+      "backend": "lib/node/ai-agents-backend-module"
+    }
+  ]
+}

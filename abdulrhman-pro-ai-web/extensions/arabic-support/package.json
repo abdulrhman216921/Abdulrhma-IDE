@@ -1,0 +1,36 @@
+{
+  "name": "abdulrhman-arabic-support",
+  "version": "1.0.0",
+  "description": "Abdulrhman.pro AI - Arabic Language Support Extension",
+  "author": "Abdulrhman.pro",
+  "license": "MIT",
+  "main": "lib/browser/index.js",
+  "typings": "lib/index.d.ts",
+  "dependencies": {
+    "@theia/core": "1.43.0",
+    "@theia/monaco": "1.43.0",
+    "inversify": "^6.0.1",
+    "react": "^18.2.0",
+    "@types/react": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "typescript": "^4.9.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc -w",
+    "clean": "rimraf lib",
+    "lint": "eslint src --ext .ts,.tsx",
+    "test": "jest"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "theiaExtensions": [
+    {
+      "frontend": "lib/browser/arabic-support-frontend-module"
+    }
+  ]
+}

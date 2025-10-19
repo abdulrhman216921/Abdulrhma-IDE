@@ -1,0 +1,238 @@
+# Abdulrhman.pro AI Web Platform - Git Ignore
+# Copyright (C) 2024 Abdulrhman.pro and others.
+# Licensed under the MIT License.
+
+# =============================================================================
+# NODE.JS
+# =============================================================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+coverage/
+*.lcov
+
+# nyc test coverage
+.nyc_output
+
+# =============================================================================
+# ENVIRONMENT & SECRETS
+# =============================================================================
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# API keys and credentials
+config/google-credentials.json
+config/aws-credentials.json
+config/*.key
+config/*.pem
+*.key
+*.pem
+
+# =============================================================================
+# BUILD OUTPUTS
+# =============================================================================
+lib/
+dist/
+build/
+out/
+*.tsbuildinfo
+
+# Webpack bundles
+bundles/
+webpack-stats.json
+
+# =============================================================================
+# DEVELOPMENT
+# =============================================================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# =============================================================================
+# LOGS
+# =============================================================================
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# =============================================================================
+# DOCKER
+# =============================================================================
+# Docker volumes
+docker-volumes/
+
+# =============================================================================
+# TERRAFORM
+# =============================================================================
+# Terraform state files
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+terraform.tfvars
+*.tfplan
+
+# =============================================================================
+# AWS
+# =============================================================================
+# AWS credentials
+.aws/
+
+# =============================================================================
+# PYTHON (for MetaGPT service)
+# =============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv/
+
+# =============================================================================
+# DATABASES
+# =============================================================================
+# SQLite
+*.sqlite
+*.sqlite3
+*.db
+
+# PostgreSQL
+*.dump
+
+# =============================================================================
+# TEMPORARY FILES
+# =============================================================================
+tmp/
+temp/
+.tmp/
+.temp/
+
+# =============================================================================
+# TESTING
+# =============================================================================
+# Test results
+test-results/
+coverage/
+.nyc_output/
+
+# Jest
+jest-coverage/
+
+# =============================================================================
+# DOCUMENTATION
+# =============================================================================
+# Generated docs
+docs/api/
+docs/build/
+
+# =============================================================================
+# FRONTEND SPECIFIC
+# =============================================================================
+# React build
+frontend-website/build/
+frontend-website/dist/
+
+# Static files
+public/static/generated/
+
+# =============================================================================
+# THEIA SPECIFIC
+# =============================================================================
+# Theia workspace
+.theia/
+workspace/
+
+# Monaco Editor
+monaco-editor/
+
+# =============================================================================
+# MONITORING & ANALYTICS
+# =============================================================================
+# Monitoring data
+monitoring-data/
+metrics/
+
+# =============================================================================
+# BACKUP FILES
+# =============================================================================
+*.bak
+*.backup
+*.old
+
+# =============================================================================
+# CERTIFICATES
+# =============================================================================
+# SSL certificates
+*.crt
+*.csr
+*.p12
+*.pfx
+
+# =============================================================================
+# MISC
+# =============================================================================
+# Build info
+build-info.json
+
+# Lock files (keep package-lock.json but ignore others)
+yarn.lock
+pnpm-lock.yaml
+
+# Cache directories
+.cache/
+.parcel-cache/
+
+# Runtime configuration
+runtime-config.json
+
+# User-specific files
+user-settings.json
+workspace-settings.json
