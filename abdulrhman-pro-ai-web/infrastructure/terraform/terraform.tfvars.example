@@ -1,0 +1,20 @@
+# Terraform Variables Example
+# Copy this file to terraform.tfvars and fill in your values
+# © 2024 Abdulrhman.pro
+
+aws_region          = "us-east-1"
+aws_account_id      = "777319171111"
+environment         = "production"
+ssl_certificate_arn = "arn:aws:acm:us-east-1:777319171111:certificate/YOUR_CERT_ID"
+
+# Database
+db_instance_class = "db.t3.medium"
+db_username       = "admin"
+db_password       = "CHANGE_THIS_STRONG_PASSWORD"
+
+# Redis
+redis_node_type = "cache.t3.micro"
+
+# Project
+project_name = "abdulrhman-pro-ai"
+owner        = "Abdulrhman.pro"

@@ -1,0 +1,40 @@
+{
+  "name": "abdulrhman-ai-agents",
+  "version": "1.0.0",
+  "description": "AI Agents Extension with MetaGPT Integration",
+  "license": "MIT",
+  "keywords": [
+    "theia-extension",
+    "ai",
+    "metagpt"
+  ],
+  "dependencies": {
+    "@theia/core": "^1.45.0",
+    "@theia/editor": "^1.45.0",
+    "@theia/filesystem": "^1.45.0",
+    "@theia/messages": "^1.45.0",
+    "@theia/workspace": "^1.45.0",
+    "inversify": "^6.0.1",
+    "axios": "^1.6.0",
+    "ws": "^8.14.0"
+  },
+  "devDependencies": {
+    "rimraf": "^5.0.0",
+    "typescript": "^5.0.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc -w",
+    "clean": "rimraf lib"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "theiaExtensions": [
+    {
+      "frontend": "lib/browser/ai-agents-frontend-module",
+      "backend": "lib/node/ai-agents-backend-module"
+    }
+  ]
+}
