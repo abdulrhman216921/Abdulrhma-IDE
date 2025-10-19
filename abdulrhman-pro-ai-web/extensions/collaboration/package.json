@@ -1,0 +1,47 @@
+{
+  "name": "abdulrhman-collaboration",
+  "version": "1.0.0",
+  "description": "Abdulrhman.pro AI - Real-time Collaboration Extension",
+  "author": "Abdulrhman.pro",
+  "license": "MIT",
+  "main": "lib/node/index.js",
+  "typings": "lib/index.d.ts",
+  "dependencies": {
+    "@theia/core": "1.43.0",
+    "@theia/monaco": "1.43.0",
+    "@theia/workspace": "1.43.0",
+    "@theia/filesystem": "1.43.0",
+    "inversify": "^6.0.1",
+    "socket.io": "^4.7.0",
+    "socket.io-client": "^4.7.0",
+    "yjs": "^13.6.0",
+    "y-websocket": "^1.5.0",
+    "y-monaco": "^0.1.4",
+    "react": "^18.2.0",
+    "@types/react": "^18.2.0",
+    "uuid": "^9.0.0",
+    "abdulrhman-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "@types/uuid": "^9.0.0",
+    "typescript": "^4.9.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc -w",
+    "clean": "rimraf lib",
+    "lint": "eslint src --ext .ts,.tsx",
+    "test": "jest"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "theiaExtensions": [
+    {
+      "frontend": "lib/browser/collaboration-frontend-module",
+      "backend": "lib/node/collaboration-backend-module"
+    }
+  ]
+}

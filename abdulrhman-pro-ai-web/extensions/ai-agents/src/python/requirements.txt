@@ -1,0 +1,23 @@
+# Abdulrhman.pro AI - MetaGPT Service Requirements
+
+# Core FastAPI and async support
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+websockets>=11.0.0
+
+# MetaGPT (will be installed when available)
+# metagpt>=0.7.0
+
+# Redis for caching and message queue
+redis[hiredis]>=5.0.0
+
+# Utilities
+python-dotenv>=1.0.0
+pydantic>=2.4.0
+aiofiles>=23.2.0
+
+# Logging and monitoring
+structlog>=23.2.0
+
+# HTTP client
+httpx>=0.25.0

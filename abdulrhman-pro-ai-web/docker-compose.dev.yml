@@ -1,0 +1,122 @@
+# Abdulrhman.pro AI Web Platform - Development Docker Compose
+# Copyright (C) 2024 Abdulrhman.pro and others.
+# Licensed under the MIT License.
+
+version: '3.8'
+
+services:
+  # Theia Development Server
+  theia-dev:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.theia-dev
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - METAGPT_WS_URL=ws://metagpt-dev:8000
+      - REDIS_URL=redis://redis-dev:6379
+      - DATABASE_URL=postgresql://abdulrhman:devpassword@postgres-dev:5432/abdulrhman_ai_dev
+    volumes:
+      - ./:/workspace/abdulrhman-pro-ai-web
+      - /workspace/abdulrhman-pro-ai-web/node_modules
+      - dev-workspace:/workspace/projects
+    depends_on:
+      - redis-dev
+      - postgres-dev
+      - metagpt-dev
+    restart: unless-stopped
+
+  # MetaGPT Development Service
+  metagpt-dev:
+    build:
+      context: extensions/ai-agents/src/python
+      dockerfile: ../../../../infrastructure/docker/Dockerfile.metagpt-dev
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-mock-key}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-mock-key}
+      - REDIS_URL=redis://redis-dev:6379
+      - DATABASE_URL=postgresql://abdulrhman:devpassword@postgres-dev:5432/abdulrhman_ai_dev
+      - PYTHONPATH=/app
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./extensions/ai-agents/src/python:/app
+      - dev-metagpt-data:/app/data
+    depends_on:
+      - redis-dev
+      - postgres-dev
+    restart: unless-stopped
+
+  # Redis Development
+  redis-dev:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - dev-redis-data:/data
+    command: redis-server --appendonly yes
+
+  # PostgreSQL Development
+  postgres-dev:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=abdulrhman_ai_dev
+      - POSTGRES_USER=abdulrhman
+      - POSTGRES_PASSWORD=devpassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - dev-postgres-data:/var/lib/postgresql/data
+      - ./infrastructure/sql/init-dev.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  # Frontend Development Server (for landing page)
+  frontend-dev:
+    build:
+      context: frontend-website
+      dockerfile: Dockerfile.dev
+    ports:
+      - "3001:3000"
+    volumes:
+      - ./frontend-website:/app
+      - /app/node_modules
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+      - REACT_APP_API_URL=http://localhost:3000
+      - REACT_APP_METAGPT_URL=http://localhost:8000
+
+  # pgAdmin for database management
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=admin@abdulrhman.pro
+      - PGADMIN_DEFAULT_PASSWORD=devpassword
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres-dev
+
+  # Redis Commander for Redis management
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    environment:
+      - REDIS_HOSTS=local:redis-dev:6379
+    ports:
+      - "8081:8081"
+    depends_on:
+      - redis-dev
+
+volumes:
+  dev-workspace:
+    driver: local
+  dev-metagpt-data:
+    driver: local
+  dev-redis-data:
+    driver: local
+  dev-postgres-data:
+    driver: local
+
+networks:
+  default:
+    name: abdulrhman-ai-dev-network

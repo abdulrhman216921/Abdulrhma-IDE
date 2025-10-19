@@ -1,0 +1,67 @@
+# Abdulrhman.pro AI Web Platform - Theia Production Dockerfile
+# Copyright (C) 2024 Abdulrhman.pro and others.
+# Licensed under the MIT License.
+
+FROM node:18-alpine AS builder
+
+# Set working directory
+WORKDIR /app
+
+# Install system dependencies
+RUN apk add --no-cache \
+    python3 \
+    make \
+    g++ \
+    git \
+    openssh-client
+
+# Copy package files
+COPY package*.json ./
+COPY lerna.json ./
+COPY packages/ ./packages/
+COPY extensions/ ./extensions/
+
+# Install dependencies
+RUN npm ci --only=production
+
+# Build the application
+RUN npm run build
+
+# Production stage
+FROM node:18-alpine
+
+# Install runtime dependencies
+RUN apk add --no-cache \
+    git \
+    openssh-client \
+    bash \
+    curl \
+    ca-certificates
+
+# Create app user
+RUN addgroup -g 1001 -S theia && \
+    adduser -S theia -u 1001 -G theia
+
+# Set working directory
+WORKDIR /home/theia
+
+# Copy built application
+COPY --from=builder --chown=theia:theia /app ./
+
+# Create necessary directories
+RUN mkdir -p /home/theia/workspace && \
+    mkdir -p /home/theia/.theia && \
+    chown -R theia:theia /home/theia
+
+# Switch to app user
+USER theia
+
+# Expose port
+EXPOSE 3000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD curl -f http://localhost:3000/health || exit 1
+
+# Start command
+CMD ["npm", "start"]
