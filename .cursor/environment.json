@@ -1,0 +1,12 @@
+{
+	"name": "monaco-editor",
+	"install": "npm ci && (cd monaco-lsp-client && npm install --no-package-lock --no-audit --no-fund && npm run build) && npm run build-monaco-editor",
+	"start": "sudo ln -sfn \"$(pwd)\" /monaco-editor 2>/dev/null || ln -sfn \"$(pwd)\" /monaco-editor 2>/dev/null || true",
+	"terminals": [
+		{
+			"name": "simpleserver",
+			"command": "npm run simpleserver"
+		}
+	],
+	"ports": [8080, 8088]
+}
